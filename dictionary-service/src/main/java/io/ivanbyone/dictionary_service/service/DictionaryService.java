@@ -15,6 +15,8 @@ import io.ivanbyone.dictionary_service.entity.Outbox;
 import io.ivanbyone.dictionary_service.entity.enums.OutboxStatus;
 import io.ivanbyone.dictionary_service.model.CreationOutput;
 import io.ivanbyone.dictionary_service.model.dictionary.BlackDictionaryInput;
+import io.ivanbyone.dictionary_service.model.dictionary.BlackDictionaryOutput;
+import io.ivanbyone.dictionary_service.model.errors.EntityNotFoundException;
 import io.ivanbyone.dictionary_service.model.errors.InvalidInputException;
 import io.ivanbyone.dictionary_service.repository.BlackDictionaryRepository;
 import io.ivanbyone.dictionary_service.repository.OutboxRepository;
@@ -36,13 +38,13 @@ public class DictionaryService {
     @Transactional
     public CreationOutput create(List<BlackDictionaryInput> input) {
         if (input == null) {
-            throw new InvalidInputException("Список black значений не может быть null.");
+            throw new InvalidInputException("Список значений не может быть null.");
         }
 
         int inputSize = input.size();
         if (input.isEmpty() || inputSize > BATCH_LIMIT) {
             throw new InvalidInputException(
-                String.format("Список black значений должен содержать от 1 до %d значений. Передано: %d", BATCH_LIMIT, inputSize)
+                String.format("Список значений должен содержать от 1 до %d значений. Передано: %d", BATCH_LIMIT, inputSize)
             );
         }
 
@@ -69,6 +71,13 @@ public class DictionaryService {
         return new CreationOutput(inputSize, duplicatedSize, savedSize);
     }
 
+    public BlackDictionaryOutput readById(Long id) {
+        BlackDictionary entity = blackRepository.findById(id)
+            .orElseThrow(() -> new EntityNotFoundException(id));
+        return toOnceOutput(entity);
+    }
+
+
     protected BlackDictionary toEntity(BlackDictionaryInput input) {
         BlackDictionary entity = new BlackDictionary();
         entity.setBlockchain(input.blockchain());
@@ -81,10 +90,24 @@ public class DictionaryService {
     protected Outbox toOutbox(BlackDictionary entity) {
         String msg = jsonWriter.writeValueAsString(entity);
         Outbox outbox = new Outbox();
-        // TODO: занести в конфигурацию название очереди RabbitMQ
         outbox.setQueueName(blackOutbox);
         outbox.setMessage(msg);
         outbox.setStatus(OutboxStatus.WAIT);
         return outbox;
+    }
+
+    protected BlackDictionaryOutput toOnceOutput(BlackDictionary entity) {
+        BlackDictionaryOutput output = new BlackDictionaryOutput(
+            entity.getId(),
+            entity.getBlockchain(),
+            entity.getType(),
+            entity.getValue(),
+            entity.getReason(),
+            entity.getCreatedAt(),
+            entity.getUpdatedAt(),
+            entity.getCreatedBy(),
+            entity.getUpdatedBy()
+        );
+        return output;
     }
 }
