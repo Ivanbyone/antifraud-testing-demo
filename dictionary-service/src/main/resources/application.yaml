@@ -13,6 +13,15 @@ spring:
     username: ${PG_ROOT_USER}
     password: ${PG_ROOT_PASSWORD}
 
+  flyway:
+    enabled: true
+    url: jdbc:postgresql://database:${PG_PORT}/${PG_DB_NAME}
+    user: ${PG_ROOT_USER}
+    password: ${PG_ROOT_PASSWORD}
+    default-schema: public
+    locations:
+      - classpath:db/migration 
+
   rabbitmq:
     host: broker
     port: ${RABBITMQ_PORT}

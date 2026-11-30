@@ -1,4 +1,4 @@
-CREATE TABLE black_dictionary (
+CREATE TABLE IF NOT EXISTS black_dictionary (
     id          BIGSERIAL PRIMARY KEY,
     blockchain  VARCHAR(64) NOT NULL,
     b_type      VARCHAR(64) NOT NULL,
@@ -10,7 +10,7 @@ CREATE TABLE black_dictionary (
     updated_by  VARCHAR(100)
 );
 
-CREATE TABLE outbox IF NOT EXISTS (
+CREATE TABLE IF NOT EXISTS outbox (
     id          BIGSERIAL PRIMARY KEY,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     queue_name  VARCHAR(255) NOT NULL,
